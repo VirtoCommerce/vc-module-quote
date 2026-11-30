@@ -77,7 +77,7 @@ public class ApproveQuoteCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_OrderPlacementFails_QuoteStaysProposalSent()
+    public async Task Handle_OrderPlacementFails_QuoteStaysOrderedAndRetryPlacesNoOrder()
     {
         // Arrange
         var store = new QuoteStore(QuoteStatus.ProposalSent);
@@ -87,10 +87,47 @@ public class ApproveQuoteCommandHandlerTests
         // Act
         var act = () => handler.Handle(new ApproveQuoteCommand { QuoteId = QuoteId }, CancellationToken.None);
 
+        // Assert: placement may have stored the order before throwing, so the quote is not reopened
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        store.StoredStatus.Should().Be(QuoteStatus.Ordered);
+        store.ReturnedInstances.Should().OnlyContain(x => x.Status == QuoteStatus.ProposalSent);
+
+        var retry = () => handler.Handle(new ApproveQuoteCommand { QuoteId = QuoteId }, CancellationToken.None);
+        await retry.Should().ThrowAsync<ExecutionError>();
+        orderBuilder.Attempts.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Handle_ProposalSent_QuoteIsOrderedBeforeTheOrderIsPlaced()
+    {
+        // Arrange
+        var store = new QuoteStore(QuoteStatus.ProposalSent);
+        string statusWhenPlacing = null;
+        var orderBuilder = new CountingOrderBuilder { OnPlace = () => statusWhenPlacing = store.StoredStatus };
+        var handler = GetHandler(store, orderBuilder, new InProcessLock());
+
+        // Act
+        await handler.Handle(new ApproveQuoteCommand { QuoteId = QuoteId }, CancellationToken.None);
+
+        // Assert
+        statusWhenPlacing.Should().Be(QuoteStatus.Ordered);
+    }
+
+    [Fact]
+    public async Task Handle_SaveFails_NoOrderPlaced()
+    {
+        // Arrange: a failed save must not leave an order that a retry would duplicate
+        var store = new QuoteStore(QuoteStatus.ProposalSent) { FailOnSave = true };
+        var orderBuilder = new CountingOrderBuilder();
+        var handler = GetHandler(store, orderBuilder, new InProcessLock());
+
+        // Act
+        var act = () => handler.Handle(new ApproveQuoteCommand { QuoteId = QuoteId }, CancellationToken.None);
+
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
-        store.SaveCount.Should().Be(0);
-        store.ReturnedInstances.Should().OnlyContain(x => x.Status == QuoteStatus.ProposalSent);
+        orderBuilder.Count.Should().Be(0);
+        store.StoredStatus.Should().Be(QuoteStatus.ProposalSent);
     }
 
     [Fact]
@@ -166,6 +203,19 @@ public class ApproveQuoteCommandHandlerTests
 
         public int SaveCount { get; private set; }
 
+        public bool FailOnSave { get; init; }
+
+        public string StoredStatus
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return _stored.Status;
+                }
+            }
+        }
+
         public Task<IEnumerable<QuoteRequest>> GetByIdsAsync(params string[] ids)
         {
             lock (_sync)
@@ -178,6 +228,11 @@ public class ApproveQuoteCommandHandlerTests
 
         public Task SaveChangesAsync(QuoteRequest[] quoteRequests)
         {
+            if (FailOnSave)
+            {
+                throw new InvalidOperationException("save failed");
+            }
+
             lock (_sync)
             {
                 SaveCount++;
@@ -204,8 +259,17 @@ public class ApproveQuoteCommandHandlerTests
 
         public TimeSpan Delay { get; init; }
 
+        public Action OnPlace { get; init; }
+
+        private int _attempts;
+
+        public int Attempts => _attempts;
+
         public async Task<CustomerOrder> PlaceCustomerOrderFromCartAsync(ShoppingCart cart)
         {
+            Interlocked.Increment(ref _attempts);
+            OnPlace?.Invoke();
+
             if (Delay > TimeSpan.Zero)
             {
                 await Task.Delay(Delay);

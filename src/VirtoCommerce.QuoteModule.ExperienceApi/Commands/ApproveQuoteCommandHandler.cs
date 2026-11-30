@@ -49,16 +49,19 @@ public class ApproveQuoteCommandHandler : IRequestHandler<ApproveQuoteCommand, A
         if (_distributedLock != null)
         {
             await using var handle = await _distributedLock.AcquireAsync(lockKey, cancellationToken: cancellationToken);
-            return await ApproveAsync(request);
+            return await ApproveAsync(request, cancellationToken);
         }
 
         using (await AsyncLock.GetLockByKey(lockKey).LockAsync())
         {
-            return await ApproveAsync(request);
+            return await ApproveAsync(request, cancellationToken);
         }
     }
 
-    protected virtual async Task<ApproveQuoteResult> ApproveAsync(ApproveQuoteCommand request)
+    /// <summary>
+    /// Runs while the quote's approval lock is held.
+    /// </summary>
+    protected virtual async Task<ApproveQuoteResult> ApproveAsync(ApproveQuoteCommand request, CancellationToken cancellationToken)
     {
         // GetByIdsAsync returns the cached instance. Work on a copy, so a failed approval does not leave
         // the cache saying "Ordered" while the database still says "Proposal sent".
@@ -76,9 +79,13 @@ public class ApproveQuoteCommandHandler : IRequestHandler<ApproveQuoteCommand, A
 
         quote.Status = QuoteStatus.Ordered;
         var cart = await _quoteConverter.ConvertToCartWithTax(quote);
-        var order = await _customerOrderBuilder.PlaceCustomerOrderFromCartAsync(cart);
 
+        // Save the status before placing the order: a quote that is already Ordered cannot be approved again.
+        // The status is not reverted when order placement throws, because the order may already be stored
+        // (placement can fail after saving it); a retry would then place a second order.
         await _quoteRequestService.SaveChangesAsync([quote]);
+
+        var order = await _customerOrderBuilder.PlaceCustomerOrderFromCartAsync(cart);
 
         return new ApproveQuoteResult
         {
