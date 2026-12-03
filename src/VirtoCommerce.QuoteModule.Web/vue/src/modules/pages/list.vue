@@ -220,11 +220,12 @@ watch(searchValue, () => pagination.setPage(1));
 watch([sortExpression, searchValue, () => pagination.skip], debounce(load, 300));
 
 async function deleteQuotes(quotes: QuoteRequest[]) {
-  if (!(await showConfirmation(t("QUOTES.ALERTS.DELETE_SELECTED")))) return;
-  await closeChildren();
-  await remove(quotes.map((x) => x.id!));
-  selection.value = [];
-  await load();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("QUOTES.ALERTS.DELETE_SELECTED")))) return;
+    await remove(quotes.map((x) => x.id!));
+    selection.value = [];
+    await load();
+  });
 }
 
 const bladeToolbar = ref<IBladeToolbar[]>([
