@@ -223,8 +223,7 @@ const bladeToolbar = ref<IBladeToolbar[]>([
           values: toValues({ ...p, definition: d }),
         })),
       ];
-      form.setBaseline();
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
   {

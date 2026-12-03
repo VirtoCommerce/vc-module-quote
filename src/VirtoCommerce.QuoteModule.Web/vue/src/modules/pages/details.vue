@@ -380,9 +380,8 @@ const bladeToolbar = ref<IBladeToolbar[]>([
     async clickHandler() {
       if (!(await showConfirmation(t("QUOTES.ALERTS.DELETE")))) return;
       await remove();
-      form.setBaseline();
       await callParent("reload").catch(() => undefined);
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
 ]);

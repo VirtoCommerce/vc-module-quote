@@ -45,12 +45,11 @@
         mobile-role="status"
       >
         <template #body="{ data: quote }">
-          <div
+          <VcStatus
             v-if="quote.status"
-            class="tw-inline-flex"
+            :variant="statusVariant(quote.status)"
+            >{{ quote.status }}</VcStatus
           >
-            <VcStatus :variant="statusVariant(quote.status)">{{ quote.status }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
       <VcColumn
