@@ -37,12 +37,11 @@
         mobile-role="status"
       >
         <template #body="{ data: a }">
-          <div
+          <VcStatus
             v-if="a.isDefault"
-            class="tw-inline-flex"
+            variant="success"
+            >{{ $t("QUOTES.PAGES.ADDRESSES.DEFAULT") }}</VcStatus
           >
-            <VcStatus variant="success">{{ $t("QUOTES.PAGES.ADDRESSES.DEFAULT") }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
     </VcDataTable>
