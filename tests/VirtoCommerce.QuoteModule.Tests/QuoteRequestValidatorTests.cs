@@ -47,6 +47,22 @@ public class QuoteRequestValidatorTests
         _validator.Validate(quote).IsValid.Should().BeTrue();
     }
 
+    [Fact]
+    public void Validate_NullElements_IsValid()
+    {
+        var quote = new QuoteRequest
+        {
+            Attachments = new List<QuoteAttachment> { null },
+            Items = new List<QuoteItem>
+            {
+                null,
+                new() { ConfigurationItems = new List<QuoteConfigurationItem> { null, new() { Files = new List<QuoteConfigurationItemFile> { null } } } },
+            },
+        };
+
+        _validator.Validate(quote).IsValid.Should().BeTrue();
+    }
+
     private static QuoteRequest GetQuote(string attachmentUrl, string configurationFileUrl)
     {
         return new QuoteRequest

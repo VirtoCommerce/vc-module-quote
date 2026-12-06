@@ -38,7 +38,7 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
         private readonly IFileUploadService _fileUploadService;
         private readonly IValidator<QuoteRequest> _quoteRequestValidator;
 
-        [Obsolete("Use the constructor with IValidator<QuoteRequest>.", DiagnosticId = "VC0015", UrlFormat = "https://docs.virtocommerce.org/products/products-virto3-versions")]
+        [Obsolete("Use the constructor with IValidator<QuoteRequest>.", DiagnosticId = "VC0016", UrlFormat = "https://docs.virtocommerce.org/products/products-virto3-versions")]
         public QuoteModuleController(
             IQuoteRequestService quoteRequestService,
             IQuoteTotalsCalculator totalsCalculator,
@@ -118,6 +118,8 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
         /// <param name="quoteRequest">RFQ</param>
         [HttpPost]
         [Route("")]
+        [ProducesResponseType(typeof(QuoteRequest), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(SerializableError), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(void), StatusCodes.Status409Conflict)]
         [Authorize(QuotePermissions.Create)]
         public async Task<ActionResult<QuoteRequest>> Create([FromBody] QuoteRequest quoteRequest)
@@ -144,6 +146,7 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
         [HttpPut]
         [Route("")]
         [ProducesResponseType(typeof(void), StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(SerializableError), StatusCodes.Status400BadRequest)]
         [Authorize(QuotePermissions.Update)]
         public async Task<ActionResult> Update([FromBody] QuoteRequest quoteRequest)
         {

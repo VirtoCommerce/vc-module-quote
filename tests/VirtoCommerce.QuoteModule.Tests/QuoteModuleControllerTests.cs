@@ -104,6 +104,33 @@ public class QuoteModuleControllerTests
     }
 
     [Fact]
+    public async Task Update_UnsafeAttachmentUrl_ReturnsBadRequestAndDoesNotSave()
+    {
+        // Arrange
+        var quote = GetQuote(ExistingQuoteId, UnsafeUrl);
+
+        // Act
+        var result = await _controller.Update(quote);
+
+        // Assert
+        result.Should().BeOfType<BadRequestObjectResult>();
+        VerifySaved(Times.Never());
+    }
+
+    [Fact]
+    public async Task CreateAndUpdate_NoBody_ReturnBadRequest()
+    {
+        // Act
+        var createResult = await _controller.Create(null);
+        var updateResult = await _controller.Update(null);
+
+        // Assert
+        createResult.Result.Should().BeOfType<BadRequestObjectResult>();
+        updateResult.Should().BeOfType<BadRequestObjectResult>();
+        VerifySaved(Times.Never());
+    }
+
+    [Fact]
     public async Task Update_SafeUrls_Saves()
     {
         // Arrange
