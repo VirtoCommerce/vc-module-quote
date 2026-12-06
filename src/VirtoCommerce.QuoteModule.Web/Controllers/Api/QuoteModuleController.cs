@@ -1,8 +1,11 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using VirtoCommerce.CartModule.Core.Model;
 using VirtoCommerce.FileExperienceApi.Core.Models;
 using VirtoCommerce.FileExperienceApi.Core.Services;
@@ -12,6 +15,7 @@ using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.QuoteModule.Core;
 using VirtoCommerce.QuoteModule.Core.Models;
 using VirtoCommerce.QuoteModule.Core.Services;
+using VirtoCommerce.QuoteModule.Data.Validation;
 using VirtoCommerce.ShippingModule.Core.Model.Search;
 using VirtoCommerce.ShippingModule.Core.Services;
 using VirtoCommerce.StoreModule.Core.Services;
@@ -32,7 +36,9 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
         private readonly IQuoteConverter _quoteConverter;
         private readonly ICustomerOrderBuilder _customerOrderBuilder;
         private readonly IFileUploadService _fileUploadService;
+        private readonly IValidator<QuoteRequest> _quoteRequestValidator;
 
+        [Obsolete("Use the constructor with IValidator<QuoteRequest>.", DiagnosticId = "VC0015", UrlFormat = "https://docs.virtocommerce.org/products/products-virto3-versions")]
         public QuoteModuleController(
             IQuoteRequestService quoteRequestService,
             IQuoteTotalsCalculator totalsCalculator,
@@ -41,6 +47,21 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
             IQuoteConverter quoteConverter,
             ICustomerOrderBuilder customerOrderBuilder,
             IFileUploadService fileUploadService)
+            : this(quoteRequestService, totalsCalculator, storeService, shippingMethodsSearchService, quoteConverter, customerOrderBuilder, fileUploadService,
+                AbstractTypeFactory<QuoteRequestValidator>.TryCreateInstance())
+        {
+        }
+
+        [ActivatorUtilitiesConstructor]
+        public QuoteModuleController(
+            IQuoteRequestService quoteRequestService,
+            IQuoteTotalsCalculator totalsCalculator,
+            IStoreService storeService,
+            IShippingMethodsSearchService shippingMethodsSearchService,
+            IQuoteConverter quoteConverter,
+            ICustomerOrderBuilder customerOrderBuilder,
+            IFileUploadService fileUploadService,
+            IValidator<QuoteRequest> quoteRequestValidator)
         {
             _quoteRequestService = quoteRequestService;
             _totalsCalculator = totalsCalculator;
@@ -49,6 +70,7 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
             _quoteConverter = quoteConverter;
             _customerOrderBuilder = customerOrderBuilder;
             _fileUploadService = fileUploadService;
+            _quoteRequestValidator = quoteRequestValidator;
         }
 
         /// <summary>
@@ -96,9 +118,21 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
         /// <param name="quoteRequest">RFQ</param>
         [HttpPost]
         [Route("")]
+        [ProducesResponseType(typeof(void), StatusCodes.Status409Conflict)]
         [Authorize(QuotePermissions.Create)]
         public async Task<ActionResult<QuoteRequest>> Create([FromBody] QuoteRequest quoteRequest)
         {
+            if (!await IsValidAsync(quoteRequest))
+            {
+                return BadRequest(ModelState);
+            }
+
+            // The save is keyed by Id, so creating with the Id of an existing quote would overwrite it
+            if (!string.IsNullOrEmpty(quoteRequest.Id) && (await _quoteRequestService.GetByIdsAsync(quoteRequest.Id)).Any())
+            {
+                return Conflict();
+            }
+
             await _quoteRequestService.SaveChangesAsync(new[] { quoteRequest });
             return Ok(quoteRequest);
         }
@@ -113,6 +147,11 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
         [Authorize(QuotePermissions.Update)]
         public async Task<ActionResult> Update([FromBody] QuoteRequest quoteRequest)
         {
+            if (!await IsValidAsync(quoteRequest))
+            {
+                return BadRequest(ModelState);
+            }
+
             await _quoteRequestService.SaveChangesAsync(new[] { quoteRequest });
             return NoContent();
         }
@@ -239,6 +278,26 @@ namespace VirtoCommerce.QuoteModule.Web.Controllers.Api
         public Task<FileUploadScopeOptions> GetAttachmentOptions()
         {
             return _fileUploadService.GetOptionsAsync(ModuleConstants.QuoteAttachmentsScope);
+        }
+
+        /// <summary>
+        /// Validates the quote and adds the errors to ModelState.
+        /// </summary>
+        protected virtual async Task<bool> IsValidAsync(QuoteRequest quoteRequest)
+        {
+            if (quoteRequest == null)
+            {
+                ModelState.AddModelError(nameof(quoteRequest), "The quote request is required.");
+                return false;
+            }
+
+            var validationResult = await _quoteRequestValidator.ValidateAsync(quoteRequest);
+            foreach (var error in validationResult.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+
+            return validationResult.IsValid;
         }
     }
 }

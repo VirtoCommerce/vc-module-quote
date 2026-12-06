@@ -35,5 +35,6 @@
     <ProjectReference Include="..\..\src\VirtoCommerce.QuoteModule.Core\VirtoCommerce.QuoteModule.Core.csproj" />
     <ProjectReference Include="..\..\src\VirtoCommerce.QuoteModule.Data\VirtoCommerce.QuoteModule.Data.csproj" />
     <ProjectReference Include="..\..\src\VirtoCommerce.QuoteModule.ExperienceApi\VirtoCommerce.QuoteModule.ExperienceApi.csproj" />
+    <ProjectReference Include="..\..\src\VirtoCommerce.QuoteModule.Web\VirtoCommerce.QuoteModule.Web.csproj" />
   </ItemGroup>
 </Project>

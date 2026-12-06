@@ -32,7 +32,7 @@
           row-actions-mode="dropdown"
           row-actions-position="column"
           :empty-state="{ icon: 'lucide-paperclip', title: $t('QUOTES.PAGES.ATTACHMENTS.EMPTY') }"
-          @row-click="(e: { data: QuoteAttachment }) => e.data.url && open(e.data.url)"
+          @row-click="(e: { data: QuoteAttachment }) => openFileUrl(e.data.url)"
         >
           <VcColumn
             id="mimeType"
@@ -69,6 +69,7 @@ import {
 } from "../../api_client/virtocommerce.quote";
 import { uploadFiles, type UploadResult } from "../api";
 import { useQuote } from "../composables/useQuote";
+import { openFileUrl } from "../utils";
 
 defineBlade({ name: "QuoteAttachments" });
 
@@ -83,7 +84,6 @@ const uploadOptions = ref<FileUploadScopeOptions | null>();
 const errors = ref<string[]>([]);
 const canEdit = computed(() => hasAccess("quote:update") && !quote.locked.value);
 const canUpload = computed(() => canEdit.value && !!uploadOptions.value?.scope);
-const open = (url: string) => window.open(url, "_blank");
 
 const { loading, action: loadOptions } = useAsync(async () => {
   uploadOptions.value = await (await getApiClient()).getAttachmentOptions().catch(() => null);

@@ -43,6 +43,21 @@ export function clone<T>(value: T): T {
  */
 export const assetUrl = (url?: string) => (!url || /^([a-z][a-z0-9+.-]*:|\/)/i.test(url) ? url : `/assets/${url}`);
 
+/**
+ * Opens a stored file URL in a new window. The URL is data: only relative and http(s) URLs are opened,
+ * so another scheme (javascript:) never runs in the admin origin.
+ */
+export function openFileUrl(url?: string) {
+  if (!url) return;
+  let target: URL;
+  try {
+    target = new URL(url, document.baseURI);
+  } catch {
+    return;
+  }
+  if (target.protocol === "http:" || target.protocol === "https:") window.open(target.href, "_blank", "noopener");
+}
+
 export const addressName = (a: QuoteAddress) => [a.countryCode, a.regionName, a.city, a.line1].filter(Boolean).join(", ");
 
 /** Opens a product in the Catalog module's blade; that module may not be installed in this host. */
