@@ -45,12 +45,11 @@
         mobile-role="status"
       >
         <template #body="{ data: quote }">
-          <div
+          <VcStatus
             v-if="quote.status"
-            class="tw-inline-flex"
+            :variant="statusVariant(quote.status)"
+            >{{ quote.status }}</VcStatus
           >
-            <VcStatus :variant="statusVariant(quote.status)">{{ quote.status }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
       <VcColumn
@@ -220,11 +219,12 @@ watch(searchValue, () => pagination.setPage(1));
 watch([sortExpression, searchValue, () => pagination.skip], debounce(load, 300));
 
 async function deleteQuotes(quotes: QuoteRequest[]) {
-  if (!(await showConfirmation(t("QUOTES.ALERTS.DELETE_SELECTED")))) return;
-  await closeChildren();
-  await remove(quotes.map((x) => x.id!));
-  selection.value = [];
-  await load();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("QUOTES.ALERTS.DELETE_SELECTED")))) return;
+    await remove(quotes.map((x) => x.id!));
+    selection.value = [];
+    await load();
+  });
 }
 
 const bladeToolbar = ref<IBladeToolbar[]>([
