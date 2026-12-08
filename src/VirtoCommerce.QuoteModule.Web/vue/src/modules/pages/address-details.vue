@@ -225,8 +225,7 @@ const bladeToolbar = ref<IBladeToolbar[]>([
       const list = (quote.item.value.addresses ??= []);
       if (isNew.value) list.push(value);
       else list.splice(options.value!.index!, 1, value);
-      form.setBaseline();
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
   {
@@ -253,8 +252,7 @@ const bladeToolbar = ref<IBladeToolbar[]>([
       // legacy: the last remaining address of that type becomes the default one
       const sameType = list.filter((a) => a.addressType === removed?.addressType);
       if (sameType.length === 1 && removed?.addressType !== "BillingAndShipping") sameType[0].isDefault = true;
-      form.setBaseline();
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
 ]);
