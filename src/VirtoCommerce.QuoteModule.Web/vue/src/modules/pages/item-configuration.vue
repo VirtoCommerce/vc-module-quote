@@ -65,7 +65,7 @@
             :items="files"
             state-key="QUOTE_CONFIG_FILES"
             :empty-state="{ icon: 'lucide-file', title: $t('QUOTES.PAGES.CONFIGURATION.NO_FILES') }"
-            @row-click="(e: { data: QuoteConfigurationItemFile }) => e.data.url && open(e.data.url, '_blank')"
+            @row-click="(e: { data: QuoteConfigurationItemFile }) => openFileUrl(e.data.url)"
           >
             <VcColumn
               id="name"
@@ -97,7 +97,7 @@ import { VcBlade, VcCard, VcColumn, VcContainer, VcDataTable, VcImage } from "@v
 import { computed } from "vue";
 import type { QuoteConfigurationItem, QuoteConfigurationItemFile } from "../../api_client/virtocommerce.quote";
 import { useQuote } from "../composables/useQuote";
-import { assetUrl, useOpenProduct } from "../utils";
+import { assetUrl, openFileUrl, useOpenProduct } from "../utils";
 
 defineBlade({ name: "QuoteItemConfiguration" });
 
@@ -108,5 +108,4 @@ const items = computed(() => quote.item.value.items?.[options.value?.index ?? -1
 
 const byType = (type: string) => items.value.filter((x) => x.type === type);
 const files = computed(() => byType("File").flatMap((x) => x.files ?? []));
-const open = (url: string, target: string) => window.open(url, target);
 </script>

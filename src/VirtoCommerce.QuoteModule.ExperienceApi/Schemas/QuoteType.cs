@@ -25,7 +25,10 @@ public class QuoteType : ExtendableGraphType<QuoteAggregate>
         Field(x => x.Model.EnableNotification, nullable: false);
         Field(x => x.Model.ExpirationDate, nullable: true);
         Field(x => x.Model.Id, nullable: false);
-        Field(x => x.Model.InnerComment, nullable: true);
+        // Internal comment is for back-office staff only, so it is not returned to storefront callers
+        Field<StringGraphType>(nameof(QuoteRequest.InnerComment))
+            .DeprecationReason("The internal comment is for back-office use only and is always null.")
+            .Resolve(_ => null);
         Field(x => x.Model.IsAnonymous, nullable: false);
         Field(x => x.Model.IsCancelled, nullable: false);
         Field(x => x.Model.IsLocked, nullable: false);

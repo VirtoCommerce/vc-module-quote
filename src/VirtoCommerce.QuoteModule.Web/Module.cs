@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentValidation;
 using GraphQL;
 using GraphQL.MicrosoftDI;
 using Microsoft.AspNetCore.Authorization;
@@ -34,6 +35,7 @@ using VirtoCommerce.QuoteModule.Data.PostgreSql;
 using VirtoCommerce.QuoteModule.Data.Repositories;
 using VirtoCommerce.QuoteModule.Data.Services;
 using VirtoCommerce.QuoteModule.Data.SqlServer;
+using VirtoCommerce.QuoteModule.Data.Validation;
 using VirtoCommerce.QuoteModule.ExperienceApi;
 using VirtoCommerce.QuoteModule.ExperienceApi.Aggregates;
 using VirtoCommerce.QuoteModule.ExperienceApi.Authorization;
@@ -76,6 +78,7 @@ namespace VirtoCommerce.QuoteModule.Web
             serviceCollection.AddTransient<Func<IQuoteRepository>>(provider => () => provider.CreateScope().ServiceProvider.GetRequiredService<IQuoteRepository>());
             serviceCollection.AddTransient<IQuoteRequestService, QuoteRequestService>();
             serviceCollection.AddTransient<IQuoteConverter, QuoteConverter>();
+            serviceCollection.AddTransient<IValidator<QuoteRequest>, QuoteRequestValidator>();
 
             serviceCollection.AddSingleton<PriceConditionTreePrototype>();
 
