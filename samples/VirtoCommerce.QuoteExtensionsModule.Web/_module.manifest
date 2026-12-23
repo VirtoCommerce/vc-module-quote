@@ -3,7 +3,7 @@
     <id>VirtoCommerce.QuoteExtensionsModule</id>
     <version>3.200.0</version>
     <version-tag></version-tag>
-    <platformVersion>3.200.0</platformVersion>
+    <platformVersion>3.1113.0</platformVersion>
     <dependencies>
         <dependency id="VirtoCommerce.Quote" version="3.203.0" />
     </dependencies>
